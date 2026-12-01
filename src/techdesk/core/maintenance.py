@@ -128,14 +128,20 @@ def run_maintenance() -> OperationResult:
 
 def install_schedule() -> OperationResult:
     """Registers one daily task repeating every eight hours for the current user."""
-    python_exe = str(Path(sys.executable).resolve())
-    working_dir = str(Path(__file__).resolve().parents[2])
+    executable = str(Path(sys.executable).resolve())
+    if getattr(sys, "frozen", False):
+        working_dir = str(Path(executable).parent)
+        arguments = "--run"
+    else:
+        working_dir = str(Path(__file__).resolve().parents[2])
+        arguments = "-m techdesk.maintenance --run"
     script = (
         "$ErrorActionPreference = 'Stop'; "
-        f"$python = {_powershell_quote(python_exe)}; "
+        f"$python = {_powershell_quote(executable)}; "
+        f"$arguments = {_powershell_quote(arguments)}; "
         f"$work = {_powershell_quote(working_dir)}; "
         "$action = New-ScheduledTaskAction -Execute $python "
-        "-Argument '-m techdesk.maintenance --run' -WorkingDirectory $work; "
+        "-Argument $arguments -WorkingDirectory $work; "
         "$principal = New-ScheduledTaskPrincipal "
         "-UserId ($env:USERDOMAIN + '\\\\' + $env:USERNAME) "
         "-LogonType Interactive -RunLevel Limited; "
