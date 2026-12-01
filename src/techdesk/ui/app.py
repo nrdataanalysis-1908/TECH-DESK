@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from datetime import datetime
 
+import psutil
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
@@ -22,8 +23,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import psutil
-
 from techdesk.core.maintenance import (
     install_schedule,
     remove_schedule,
@@ -31,7 +30,6 @@ from techdesk.core.maintenance import (
     schedule_status,
 )
 from techdesk.monitoring.collector import collect_snapshot
-
 
 STYLESHEET = """
 QMainWindow, QWidget#root { background: #080d12; color: #e7f1f5; }
