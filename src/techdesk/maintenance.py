@@ -44,7 +44,7 @@ def _interactive() -> int:
         elif choice == "3":
             result = schedule_status()
         elif choice == "4":
-            if input("Remove both scheduled tasks? Type REMOVE: ").strip().upper() != "REMOVE":
+            if input("Remove the automatic cleanup schedule? Type REMOVE: ").strip().upper() != "REMOVE":
                 print("Operation cancelled.")
                 continue
             result = remove_schedule()
@@ -59,9 +59,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="TECH DESK — automated maintenance")
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--run", action="store_true", help="runs TEMP and Recycle Bin cleanup")
-    actions.add_argument("--install-schedule", action="store_true", help="schedules tasks at 8 AM and 6 PM")
+    actions.add_argument("--install-schedule", action="store_true", help="schedules automatic cleanup every 8 hours")
     actions.add_argument("--status", action="store_true", help="checks scheduled tasks")
-    actions.add_argument("--remove-schedule", action="store_true", help="removes scheduled tasks")
+    actions.add_argument("--remove-schedule", action="store_true", help="removes the automatic cleanup schedule")
     args = parser.parse_args()
 
     if args.run:
