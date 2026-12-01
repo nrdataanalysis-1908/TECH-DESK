@@ -146,13 +146,14 @@ def install_schedule() -> OperationResult:
         "-UserId ($env:USERDOMAIN + '\\' + $env:USERNAME) "
         "-LogonType Interactive -RunLevel Limited; "
         "$start = (Get-Date).AddMinutes(2); "
-        "$trigger = New-ScheduledTaskTrigger -Daily -At $start "
-        "-RepetitionInterval (New-TimeSpan -Hours 8) "
-        "-RepetitionDuration (New-TimeSpan -Hours 23 -Minutes 59); "
+        "$start = $start.AddSeconds(-$start.Second).AddMilliseconds(-$start.Millisecond); "
+        "$times = @($start, $start.AddHours(8), $start.AddHours(16)); "
+        "$triggers = @($times | ForEach-Object { "
+        "New-ScheduledTaskTrigger -Daily -At $_ }); "
         f"$name = {_powershell_quote(TASK_NAME)}; "
         "Register-ScheduledTask -TaskName $name -Action $action "
-        "-Trigger $trigger -Principal $principal -Force | Out-Null; "
-        "Write-Output ('Registered: ' + $name + ' (every 8 hours)')"
+        "-Trigger $triggers -Principal $principal -Force | Out-Null; "
+        "Write-Output ('Registered: ' + $name + ' (three daily runs, 8 hours apart)')"
     )
     result = _run_powershell(script)
     return OperationResult(
