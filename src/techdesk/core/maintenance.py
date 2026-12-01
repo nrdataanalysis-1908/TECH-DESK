@@ -11,10 +11,9 @@ from pathlib import Path
 
 from techdesk.core.operations import OperationResult, _cleanup_temp
 
-TASK_NAMES = (
-    "TECH DESK - Daily cleanup 8 AM",
-    "TECH DESK - Daily cleanup 6 PM",
-)
+TASK_NAME = "TECH DESK - Automatic cleanup every 8 hours"
+TASK_NAMES = (TASK_NAME,)
+
 
 
 def _powershell_quote(value: str) -> str:
@@ -128,7 +127,7 @@ def run_maintenance() -> OperationResult:
 
 
 def install_schedule() -> OperationResult:
-    """Registers or updates the daily 8 AM/6 PM tasks for the current user."""
+    """Registers one daily task repeating every eight hours for the current user."""
     python_exe = str(Path(sys.executable).resolve())
     working_dir = str(Path(__file__).resolve().parents[2])
     script = (
@@ -138,25 +137,24 @@ def install_schedule() -> OperationResult:
         "$action = New-ScheduledTaskAction -Execute $python "
         "-Argument '-m techdesk.maintenance --run' -WorkingDirectory $work; "
         "$principal = New-ScheduledTaskPrincipal "
-        "-UserId ($env:USERDOMAIN + '\\' + $env:USERNAME) "
+        "-UserId ($env:USERDOMAIN + '\\\\' + $env:USERNAME) "
         "-LogonType Interactive -RunLevel Limited; "
-        "foreach ($hour in @(8, 18)) { "
-        "$timeLabel = if ($hour -eq 8) { '8 AM' } else { '6 PM' }; "
-        "$name = 'TECH DESK - Daily cleanup ' + $timeLabel; "
-        "$trigger = New-ScheduledTaskTrigger -Daily "
-        "-At ([datetime]::Today.AddHours($hour)); "
+        "$start = (Get-Date).AddMinutes(2); "
+        "$trigger = New-ScheduledTaskTrigger -Daily -At $start "
+        "-RepetitionInterval (New-TimeSpan -Hours 8) "
+        "-RepetitionDuration (New-TimeSpan -Hours 23 -Minutes 59); "
+        f"$name = {_powershell_quote(TASK_NAME)}; "
         "Register-ScheduledTask -TaskName $name -Action $action "
         "-Trigger $trigger -Principal $principal -Force | Out-Null; "
-        "Write-Output ('Registered: ' + $name) }"
+        "Write-Output ('Registered: ' + $name + ' (every 8 hours)')"
     )
     result = _run_powershell(script)
     return OperationResult(
         result.success,
-        "Daily schedules at 8 AM and 6 PM configured." if result.success
-        else "Unable to configure scheduled tasks.",
+        "Automatic cleanup every 8 hours configured." if result.success
+        else "Unable to configure the scheduled task.",
         result.output or result.message,
     )
-
 
 def schedule_status() -> OperationResult:
     names = ",".join(_powershell_quote(name) for name in TASK_NAMES)
