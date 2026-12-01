@@ -9,6 +9,7 @@ on:
       - "src/**"
       - "scripts/**"
       - "pyproject.toml"
+      - "*.bat"
       - ".github/workflows/build-windows-exe.yml"
 
 permissions:
