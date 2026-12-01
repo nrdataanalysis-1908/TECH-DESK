@@ -257,7 +257,7 @@ def _maintenance_menu(input_fn: collections.abc.Callable[[str], str]) -> None:
     while True:
         print("\n" + _paint("AUTOMATED MAINTENANCE | TECH DESK", BLUE))
         print("[1] Run maintenance now (TEMP + Recycle Bin)")
-        print("[2] Configure daily schedule (8 AM and 6 PM)")
+        print("[2] Enable automatic cleanup every 8 hours")
         print("[3] View scheduled tasks")
         print("[4] Remove scheduled tasks")
         print("[0] Return to the main menu")
@@ -273,7 +273,7 @@ def _maintenance_menu(input_fn: collections.abc.Callable[[str], str]) -> None:
                 continue
             result = run_maintenance()
         elif choice == "2":
-            if input_fn("Register tasks at 8 AM and 6 PM? Type YES: ").strip().upper() != "YES":
+            if input_fn("Enable cleanup every 8 hours? Type YES: ").strip().upper() != "YES":
                 print("Operation cancelled.")
                 continue
             result = install_schedule()
