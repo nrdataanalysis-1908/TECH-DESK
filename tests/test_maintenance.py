@@ -48,9 +48,16 @@ def test_install_schedule_is_idempotent_and_uses_expected_hours():
     assert "three daily runs, 8 hours apart" in script
     assert "$times = @($start, $start.AddHours(8), $start.AddHours(16))" in script
     assert "New-ScheduledTaskTrigger -Daily -At $_" in script
+    assert "TECH DESK - Daily cleanup 8 AM" in script
+    assert "TECH DESK - Daily cleanup 6 PM" in script
+    assert "Unregister-ScheduledTask" in script
     assert "-RepetitionInterval" not in script
     assert "-Force" in script
 
 
-def test_task_names_are_stable():
-    assert maintenance.TASK_NAMES == ("TECH DESK - Automatic cleanup every 8 hours",)
+def test_task_names_include_legacy_schedules_for_migration():
+    assert maintenance.TASK_NAMES == (
+        "TECH DESK - Automatic cleanup every 8 hours",
+        "TECH DESK - Daily cleanup 8 AM",
+        "TECH DESK - Daily cleanup 6 PM",
+    )
