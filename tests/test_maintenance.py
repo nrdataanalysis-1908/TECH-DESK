@@ -51,7 +51,4 @@ def test_install_schedule_is_idempotent_and_uses_expected_hours():
 
 
 def test_task_names_are_stable():
-    assert maintenance.TASK_NAMES == (
-        "TECH DESK - Daily cleanup 8 AM",
-        "TECH DESK - Daily cleanup 6 PM",
-    )
+    assert maintenance.TASK_NAMES == ("TECH DESK - Automatic cleanup every 8 hours",)
