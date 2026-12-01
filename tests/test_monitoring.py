@@ -90,5 +90,5 @@ def test_missing_optional_dependency_has_actionable_error(monkeypatch):
     import sys
 
     monkeypatch.setitem(sys.modules, "psutil", None)
-    with pytest.raises(MonitoringDependencyError, match="tech-desk\[monitoring\]"):
+    with pytest.raises(MonitoringDependencyError, match=r"tech-desk\[monitoring\]"):
         collect_snapshot()
