@@ -111,11 +111,12 @@ def test_collect_snapshot_skips_processes_that_disappear(monkeypatch):
     fake = fake_psutil(monkeypatch)
 
     class DisappearingProcess:
-        info = {
-            "pid": 99,
-            "name": "closing.exe",
-            "memory_info": SimpleNamespace(rss=500),
-        }
+        def __init__(self):
+            self.info = {
+                "pid": 99,
+                "name": "closing.exe",
+                "memory_info": SimpleNamespace(rss=500),
+            }
 
         def cpu_percent(self, interval=None):
             raise fake.NoSuchProcess()
