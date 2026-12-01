@@ -20,7 +20,7 @@ def _interactive() -> int:
     while True:
         print("\nTECH DESK | AUTOMATED MAINTENANCE")
         print("[1] Run maintenance now")
-        print("[2] Configure daily schedule (8 AM and 6 PM)")
+        print("[2] Configure automatic cleanup every 8 hours")
         print("[3] View scheduled tasks")
         print("[4] Remove scheduled tasks")
         print("[0] Sair")
@@ -37,7 +37,7 @@ def _interactive() -> int:
                 continue
             result = run_maintenance()
         elif choice == "2":
-            if input("Register tasks at 8 AM and 6 PM? Type YES: ").strip().upper() != "YES":
+            if input("Register automatic cleanup every 8 hours? Type YES: ").strip().upper() != "YES":
                 print("Operation cancelled.")
                 continue
             result = install_schedule()
