@@ -5,15 +5,16 @@ from __future__ import annotations
 import sys
 from datetime import datetime
 
+import psutil
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
-    QMessageBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QTableWidget,
@@ -22,10 +23,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from techdesk.monitoring.collector import collect_snapshot
 from techdesk.core.maintenance import (
-    install_schedule, remove_schedule, run_maintenance, schedule_status,
+    install_schedule,
+    remove_schedule,
+    run_maintenance,
+    schedule_status,
 )
+from techdesk.monitoring.collector import collect_snapshot
 
 
 STYLESHEET = """
@@ -306,7 +310,7 @@ class TechDeskWindow(QMainWindow):
     def refresh_metrics(self) -> None:
         try:
             snapshot = collect_snapshot(top_process_limit=8)
-        except Exception as exc:  # Keep the desktop responsive if collection fails.
+        except (OSError, RuntimeError, ValueError, psutil.Error) as exc:
             self.status_label.setText("●  FALHA NA COLETA")
             self.status_label.setStyleSheet("color: #ff7777; font-weight: 700;")
             self.updated_value.setText(f"Falha: {exc}")
