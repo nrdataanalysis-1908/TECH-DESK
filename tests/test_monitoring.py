@@ -52,6 +52,7 @@ def fake_psutil(monkeypatch):
         ZombieProcess=type("ZombieProcess", (Exception,), {}),
     )
     monkeypatch.setitem(sys.modules, "psutil", fake)
+    return fake
 
 
 def test_collect_snapshot_returns_typed_metrics(monkeypatch):
@@ -92,3 +93,60 @@ def test_missing_optional_dependency_has_actionable_error(monkeypatch):
     monkeypatch.setitem(sys.modules, "psutil", None)
     with pytest.raises(MonitoringDependencyError, match=r"tech-desk\[monitoring\]"):
         collect_snapshot()
+
+
+def test_collect_snapshot_skips_disks_without_permission(monkeypatch):
+    fake = fake_psutil(monkeypatch)
+
+    def denied_usage(mount):
+        raise PermissionError("access denied")
+
+    fake.disk_usage = denied_usage
+    snapshot = collect_snapshot(top_process_limit=0)
+
+    assert snapshot.disks == ()
+
+
+def test_collect_snapshot_skips_processes_that_disappear(monkeypatch):
+    fake = fake_psutil(monkeypatch)
+
+    class DisappearingProcess:
+        info = {
+            "pid": 99,
+            "name": "closing.exe",
+            "memory_info": SimpleNamespace(rss=500),
+        }
+
+        def cpu_percent(self, interval=None):
+            raise fake.NoSuchProcess()
+
+    fake.process_iter = lambda attrs, ad_value=None: [
+        DisappearingProcess(),
+        FakeProcess(11, "stable.exe", 900, 1.0),
+    ]
+
+    snapshot = collect_snapshot()
+
+    assert [process.pid for process in snapshot.top_processes] == [11]
+
+
+def test_collect_snapshot_handles_unavailable_network_counters(monkeypatch):
+    fake = fake_psutil(monkeypatch)
+    fake.net_io_counters = lambda: None
+
+    snapshot = collect_snapshot(top_process_limit=0)
+
+    assert snapshot.network is None
+
+
+def test_collect_snapshot_handles_unsupported_temperature_sensor(monkeypatch):
+    fake = fake_psutil(monkeypatch)
+
+    def unsupported_sensor(fahrenheit=False):
+        raise NotImplementedError("not supported")
+
+    fake.sensors_temperatures = unsupported_sensor
+    snapshot = collect_snapshot(top_process_limit=0)
+
+    assert snapshot.temperatures == ()
+    assert snapshot.temperature_status.startswith("unavailable:")
