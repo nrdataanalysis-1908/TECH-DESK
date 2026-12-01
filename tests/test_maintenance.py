@@ -45,7 +45,8 @@ def test_install_schedule_is_idempotent_and_uses_expected_hours():
     assert result.success
     script = run.call_args.args[0]
     assert "Register-ScheduledTask" in script
-    assert "@(8, 18)" in script
+    assert "every 8 hours" in script
+    assert "-RepetitionInterval (New-TimeSpan -Hours 8)" in script
     assert "-Force" in script
 
 
