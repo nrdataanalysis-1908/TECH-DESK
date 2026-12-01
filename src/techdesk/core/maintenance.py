@@ -12,7 +12,11 @@ from pathlib import Path
 from techdesk.core.operations import OperationResult, _cleanup_temp
 
 TASK_NAME = "TECH DESK - Automatic cleanup every 8 hours"
-TASK_NAMES = (TASK_NAME,)
+LEGACY_TASK_NAMES = (
+    "TECH DESK - Daily cleanup 8 AM",
+    "TECH DESK - Daily cleanup 6 PM",
+)
+TASK_NAMES = (TASK_NAME, *LEGACY_TASK_NAMES)
 
 
 
@@ -151,6 +155,15 @@ def install_schedule() -> OperationResult:
         "$triggers = @($times | ForEach-Object { "
         "New-ScheduledTaskTrigger -Daily -At $_ }); "
         f"$name = {_powershell_quote(TASK_NAME)}; "
+        "$legacyNames = @("
+        + ",".join(_powershell_quote(name) for name in (
+            "TECH DESK - Daily cleanup 8 AM",
+            "TECH DESK - Daily cleanup 6 PM",
+        ))
+        + "); "
+        "foreach ($legacyName in $legacyNames) { "
+        "Unregister-ScheduledTask -TaskName $legacyName -Confirm:$false "
+        "-ErrorAction SilentlyContinue }; "
         "Register-ScheduledTask -TaskName $name -Action $action "
         "-Trigger $triggers -Principal $principal -Force | Out-Null; "
         "Write-Output ('Registered: ' + $name + ' (three daily runs, 8 hours apart)')"
