@@ -133,7 +133,7 @@ class TechDeskWindow(QMainWindow):
         side.addWidget(self.nav_maintenance)
         side.addSpacing(20)
         side.addWidget(QLabel("CENTRAL DE SUPORTE"))
-        support = QLabel("Diagnóstico e manutenção\\nAgendamento automático")
+        support = QLabel("Diagnóstico e manutenção\nAgendamento automático")
         support.setObjectName("muted")
         support.setWordWrap(True)
         side.addWidget(support)
