@@ -36,12 +36,14 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name TECH-DESK --paths src scripts/launch_gui.py
           pyinstaller --noconfirm --clean --onefile --console --name techdesk --paths src scripts/launch_cli.py
+          pyinstaller --noconfirm --clean --onefile --console --name techdesk-maintenance --paths src scripts/launch_maintenance.py
       - name: Assemble portable package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/TECH-DESK | Out-Null
           Copy-Item dist/TECH-DESK.exe dist/TECH-DESK/
           Copy-Item dist/techdesk.exe dist/TECH-DESK/
+          Copy-Item dist/techdesk-maintenance.exe dist/TECH-DESK/
           Copy-Item TECH-DESK.bat, TECH-DESK-Maintenance.bat, INSTALL-TECH-DESK.bat, README.md dist/TECH-DESK/
       - name: Upload portable package
         uses: actions/upload-artifact@v4
