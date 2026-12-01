@@ -5,13 +5,16 @@ from __future__ import annotations
 import sys
 from datetime import datetime
 
+import psutil
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QTableWidget,
@@ -20,8 +23,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from techdesk.core.maintenance import (
+    install_schedule,
+    remove_schedule,
+    run_maintenance,
+    schedule_status,
+)
 from techdesk.monitoring.collector import collect_snapshot
-
 
 STYLESHEET = """
 QMainWindow, QWidget#root { background: #080d12; color: #e7f1f5; }
@@ -123,10 +131,12 @@ class TechDeskWindow(QMainWindow):
         self.nav_processes.clicked.connect(lambda: self.process_table.setFocus())
         side.addWidget(self.nav_dashboard)
         side.addWidget(self.nav_processes)
+        self.nav_maintenance = QPushButton("◷   Manutenção")
+        self.nav_maintenance.clicked.connect(self.open_maintenance)
+        side.addWidget(self.nav_maintenance)
         side.addSpacing(20)
         side.addWidget(QLabel("CENTRAL DE SUPORTE"))
-        support = QLabel("Diagnóstico e manutenção
-Integração em evolução")
+        support = QLabel("Diagnóstico e manutenção\nAgendamento automático")
         support.setObjectName("muted")
         support.setWordWrap(True)
         side.addWidget(support)
@@ -234,10 +244,72 @@ Integração em evolução")
         outer.addWidget(sidebar)
         outer.addWidget(content, 1)
 
+    def open_maintenance(self) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle("TECH-DESK | Manutenção automática")
+        dialog.setMinimumWidth(480)
+        layout = QVBoxLayout(dialog)
+        heading = QLabel("CENTRAL DE MANUTENÇÃO")
+        heading.setObjectName("section_title")
+        description = QLabel(
+            "Agende a limpeza da pasta TEMP e da Lixeira a cada oito horas. "
+            "O Windows executará a rotina em segundo plano, mesmo com o dashboard fechado."
+        )
+        description.setWordWrap(True)
+        status = QLabel("Consulte o estado do agendamento.")
+        status.setObjectName("muted")
+        layout.addWidget(heading)
+        layout.addWidget(description)
+        layout.addWidget(status)
+
+        run_button = QPushButton("Executar limpeza agora")
+        schedule_button = QPushButton("Ativar agendamento a cada 8 horas")
+        status_button = QPushButton("Consultar agendamento")
+        remove_button = QPushButton("Desativar agendamento")
+        for button in (run_button, schedule_button, status_button, remove_button):
+            layout.addWidget(button)
+
+        def show_result(result) -> None:
+            status.setText(result.message + (("\\n" + result.output) if result.output else ""))
+            QMessageBox.information(dialog, "TECH-DESK", result.message)
+
+        def run_now() -> None:
+            answer = QMessageBox.question(
+                dialog, "Confirmar limpeza",
+                "A limpeza removerá arquivos elegíveis da pasta TEMP e esvaziará a Lixeira. Continuar?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if answer == QMessageBox.StandardButton.Yes:
+                show_result(run_maintenance())
+
+        def enable_schedule() -> None:
+            answer = QMessageBox.question(
+                dialog, "Ativar agendamento",
+                "O Windows registrará uma tarefa para limpar TEMP e Lixeira a cada oito horas. Ativar?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if answer == QMessageBox.StandardButton.Yes:
+                show_result(install_schedule())
+
+        def disable_schedule() -> None:
+            answer = QMessageBox.question(
+                dialog, "Desativar agendamento",
+                "Deseja remover o agendamento automático do TECH-DESK?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if answer == QMessageBox.StandardButton.Yes:
+                show_result(remove_schedule())
+
+        run_button.clicked.connect(run_now)
+        schedule_button.clicked.connect(enable_schedule)
+        status_button.clicked.connect(lambda: show_result(schedule_status()))
+        remove_button.clicked.connect(disable_schedule)
+        dialog.exec()
+
     def refresh_metrics(self) -> None:
         try:
             snapshot = collect_snapshot(top_process_limit=8)
-        except Exception as exc:  # Keep the desktop responsive if collection fails.
+        except (OSError, RuntimeError, ValueError, psutil.Error) as exc:
             self.status_label.setText("●  FALHA NA COLETA")
             self.status_label.setStyleSheet("color: #ff7777; font-weight: 700;")
             self.updated_value.setText(f"Falha: {exc}")

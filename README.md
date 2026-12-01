@@ -121,6 +121,14 @@ python -m techdesk.cli --diagnostic gpresult
 python -m techdesk.cli --diagnostic performance
 ~~~
 
+### Desktop dashboard and automatic cleanup
+
+The desktop dashboard is launched with `TECH-DESK.bat` or `techdesk-gui`. The GUI includes a Maintenance panel to run TEMP and Recycle Bin cleanup, enable the eight-hour schedule, inspect its status, or remove it.
+
+For a source checkout, double-click `INSTALL-TECH-DESK.bat` once. It installs the desktop dependencies, registers a Windows Task Scheduler task for the current user, and opens the dashboard. The task repeats every eight hours and runs independently of the dashboard. Windows does not execute BAT files merely because a ZIP was downloaded or extracted; the user must explicitly run the installer BAT once.
+
+The portable Windows executables are built by the GitHub Actions workflow **Build Windows desktop executables**. Its `TECH-DESK-Windows` artifact contains `TECH-DESK.exe` (GUI), `techdesk.exe` (CLI), and the BAT launch/setup scripts. The build must complete successfully before those binaries are considered validated.
+
 ### Automated maintenance outside the menu
 
 TECH DESK also provides command-line maintenance and the `TECH-DESK-Maintenance.bat` shortcut, without opening the main menu. The module cleans the user's TEMP directory, attempts to empty the Recycle Bin through the native Windows cmdlet, and records results under `%LOCALAPPDATA%\\NRTech\\TechDesk\\logs`.
