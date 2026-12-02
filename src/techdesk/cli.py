@@ -127,6 +127,31 @@ def build_parser() -> argparse.ArgumentParser:
         choices=sorted(WINDOWS_DIAGNOSTICS),
         help="runs a specific read-only Windows query",
     )
+    parser.add_argument(
+        "--maintenance-run",
+        action="store_true",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--install-schedule",
+        action="store_true",
+        help="configure automatic maintenance every eight hours",
+    )
+    parser.add_argument(
+        "--maintenance-status",
+        action="store_true",
+        help="show the automatic maintenance schedule",
+    )
+    parser.add_argument(
+        "--remove-schedule",
+        action="store_true",
+        help="remove automatic maintenance scheduling",
+    )
+    parser.add_argument(
+        "--maintenance-menu",
+        action="store_true",
+        help="open the maintenance submenu",
+    )
     return parser
 
 
@@ -488,6 +513,33 @@ def main() -> int:
         return 0
     if args.diagnostic:
         print(run_windows_diagnostic(args.diagnostic))
+        return 0
+    if args.maintenance_run:
+        result = run_maintenance()
+        print(result.message)
+        if result.output:
+            print(result.output)
+        return 0 if result.success else 2
+    if args.install_schedule:
+        result = install_schedule()
+        print(result.message)
+        if result.output:
+            print(result.output)
+        return 0 if result.success else 2
+    if args.maintenance_status:
+        result = schedule_status()
+        print(result.message)
+        if result.output:
+            print(result.output)
+        return 0 if result.success else 2
+    if args.remove_schedule:
+        result = remove_schedule()
+        print(result.message)
+        if result.output:
+            print(result.output)
+        return 0 if result.success else 2
+    if args.maintenance_menu:
+        _maintenance_menu(input)
         return 0
     _configure_startup_maintenance()
     return _menu()
