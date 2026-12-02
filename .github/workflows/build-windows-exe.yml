@@ -96,3 +96,34 @@ jobs:
             INSTALL-TECH-DESK.bat
             TECH-DESK-Maintenance.bat
             UNINSTALL-TECH-DESK.bat
+
+  commit-portable-terminal-to-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download validated terminal package
+        uses: actions/download-artifact@v4
+        with:
+          name: TECH-DESK-Terminal-Windows
+          path: dist/TECH-DESK-Terminal
+
+      - name: Commit the portable terminal executable
+        run: |
+          cp dist/TECH-DESK-Terminal/techdesk.exe ./techdesk.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add techdesk.exe
+          if git diff --cached --quiet; then
+            echo "The committed terminal executable is already up to date."
+          else
+            git commit -m "build: refresh portable Windows terminal executable"
+            git push origin main
+          fi
