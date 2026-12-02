@@ -539,6 +539,7 @@ def main() -> int:
             print(result.output)
         return 0 if result.success else 2
     if args.maintenance_menu:
+        _configure_startup_maintenance()
         _maintenance_menu(input)
         return 0
     _configure_startup_maintenance()
