@@ -134,10 +134,10 @@ def install_schedule() -> OperationResult:
     """Installs or refreshes one per-user task, using a stable maintenance runtime."""
     if getattr(sys, "frozen", False):
         running_executable = Path(sys.executable).resolve()
-        if running_executable.name.lower() == "techdesk-maintenance.exe":
+        if running_executable.name.lower() == "techdesk.exe":
             source_executable = running_executable
         else:
-            source_executable = running_executable.with_name("techdesk-maintenance.exe")
+            source_executable = running_executable.with_name("techdesk.exe")
 
         if not source_executable.is_file():
             return OperationResult(
@@ -150,7 +150,7 @@ def install_schedule() -> OperationResult:
             os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local")
         )
         install_dir = app_data / "NRTech" / "TechDesk" / "bin"
-        target_executable = install_dir / "techdesk-maintenance.exe"
+        target_executable = install_dir / "techdesk.exe"
         try:
             install_dir.mkdir(parents=True, exist_ok=True)
             if source_executable != target_executable.resolve():
@@ -165,7 +165,7 @@ def install_schedule() -> OperationResult:
             )
 
         executable = str(target_executable)
-        arguments = "--run"
+        arguments = "--maintenance-run"
         working_dir = str(install_dir)
     else:
         executable = str(Path(sys.executable).resolve())
