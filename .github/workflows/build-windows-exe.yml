@@ -53,10 +53,9 @@ jobs:
           python -m pytest
           python -m ruff check .
 
-      - name: Build portable terminal and maintenance executables
+      - name: Build portable terminal executable
         run: |
           pyinstaller --noconfirm --clean --onefile --console --name techdesk --paths src scripts/launch_cli.py
-          pyinstaller --noconfirm --clean --onefile --console --name techdesk-maintenance --paths src scripts/launch_maintenance.py
 
       - name: Build optional graphical interface
         run: |
@@ -66,7 +65,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/TECH-DESK-Terminal | Out-Null
-          Copy-Item dist/techdesk.exe, dist/techdesk-maintenance.exe dist/TECH-DESK-Terminal/
+          Copy-Item dist/techdesk.exe dist/TECH-DESK-Terminal/
           Copy-Item TECH-DESK.bat, INSTALL-TECH-DESK.bat, TECH-DESK-Maintenance.bat, UNINSTALL-TECH-DESK.bat, README.md dist/TECH-DESK-Terminal/
 
       - name: Upload default terminal distribution
@@ -92,7 +91,6 @@ jobs:
           generate_release_notes: true
           files: |
             dist/techdesk.exe
-            dist/techdesk-maintenance.exe
             dist/TECH-DESK.exe
             TECH-DESK.bat
             INSTALL-TECH-DESK.bat
