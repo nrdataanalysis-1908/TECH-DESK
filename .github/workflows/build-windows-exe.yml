@@ -119,13 +119,17 @@ jobs:
           path: dist/TECH-DESK-Terminal
 
       - name: Ensure this build matches the current main branch
+        id: freshness
         run: |
-          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
             echo "main advanced while this build was running; skipping stale binary commit."
-            exit 0
           fi
 
       - name: Commit the portable terminal executable
+        if: steps.freshness.outputs.current == 'true'
         run: |
           cp dist/TECH-DESK-Terminal/techdesk.exe ./techdesk.exe
           git config user.name "github-actions[bot]"
