@@ -16,7 +16,6 @@ on:
   push:
     branches:
       - main
-      - feature/portable-cli-autoschedule
     tags:
       - "v*"
     paths:
