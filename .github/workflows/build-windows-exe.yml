@@ -30,6 +30,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: techdesk-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
@@ -113,6 +117,13 @@ jobs:
         with:
           name: TECH-DESK-Terminal-Windows
           path: dist/TECH-DESK-Terminal
+
+      - name: Ensure this build matches the current main branch
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "main advanced while this build was running; skipping stale binary commit."
+            exit 0
+          fi
 
       - name: Commit the portable terminal executable
         run: |
