@@ -96,3 +96,18 @@ def test_source_development_does_not_auto_install_maintenance(monkeypatch):
     cli._configure_startup_maintenance()
 
     assert calls == []
+
+
+
+def test_terminal_executable_exposes_maintenance_commands():
+    args = cli.build_parser().parse_args(["--maintenance-run"])
+    assert args.maintenance_run
+
+    args = cli.build_parser().parse_args(["--install-schedule"])
+    assert args.install_schedule
+
+    args = cli.build_parser().parse_args(["--maintenance-menu"])
+    assert args.maintenance_menu
+
+    args = cli.build_parser().parse_args(["--remove-schedule"])
+    assert args.remove_schedule
