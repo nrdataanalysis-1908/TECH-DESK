@@ -68,9 +68,7 @@ def test_frozen_cli_copies_maintenance_runtime_to_stable_user_location(tmp_path,
     download_dir = tmp_path / "download"
     download_dir.mkdir()
     menu_exe = download_dir / "techdesk.exe"
-    maintenance_exe = download_dir / "techdesk-maintenance.exe"
-    menu_exe.write_bytes(b"menu")
-    maintenance_exe.write_bytes(b"maintenance")
+    menu_exe.write_bytes(b"portable-runtime")
     app_data = tmp_path / "localappdata"
 
     monkeypatch.setattr(maintenance.sys, "frozen", True, raising=False)
@@ -84,12 +82,12 @@ def test_frozen_cli_copies_maintenance_runtime_to_stable_user_location(tmp_path,
         result = maintenance.install_schedule()
 
     installed_runtime = (
-        app_data / "NRTech" / "TechDesk" / "bin" / "techdesk-maintenance.exe"
+        app_data / "NRTech" / "TechDesk" / "bin" / "techdesk.exe"
     )
     assert result.success
-    assert installed_runtime.read_bytes() == b"maintenance"
+    assert installed_runtime.read_bytes() == b"portable-runtime"
     script = run.call_args.args[0]
     assert str(installed_runtime) in script
-    assert "'--run'" in script
+    assert "'--maintenance-run'" in script
     assert "-MultipleInstances IgnoreNew" in script
     assert "-Force" in script
