@@ -457,6 +457,24 @@ def _menu(input_fn: collections.abc.Callable[[str], str] = input) -> int:
             _pause_before_menu(input_fn)
 
 
+def _configure_startup_maintenance() -> None:
+    """Configure maintenance automatically for the portable Windows executable."""
+    if platform.system() != "Windows" or not getattr(sys, "frozen", False):
+        return
+
+    result = install_schedule()
+    if result.success:
+        print(_paint("Automatic maintenance: every 8 hours (configured or updated).", CYAN))
+    else:
+        print(_paint(
+            "Automatic maintenance could not be configured. "
+            "Run INSTALL-TECH-DESK.bat and review the message.",
+            YELLOW,
+        ))
+        if result.output:
+            print(result.output)
+
+
 def main() -> int:
     args = build_parser().parse_args()
     settings = load_settings()
@@ -471,6 +489,7 @@ def main() -> int:
     if args.diagnostic:
         print(run_windows_diagnostic(args.diagnostic))
         return 0
+    _configure_startup_maintenance()
     return _menu()
 
 
