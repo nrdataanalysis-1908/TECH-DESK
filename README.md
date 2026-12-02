@@ -123,7 +123,7 @@ python -m techdesk.cli --diagnostic performance
 
 ### Windows portable distribution and automatic maintenance
 
-The default Windows experience is the terminal menu. The portable package contains one `techdesk.exe` terminal executable and the BAT launch/setup scripts. The same executable provides the menu, manual maintenance controls, and the background maintenance command. It does not require Python or a separate dependency installation.
+The default Windows experience is the terminal menu. The default Windows distribution contains one `techdesk.exe` terminal executable at the repository root and the BAT launch/setup scripts. The same executable provides the menu, manual maintenance controls, and the background maintenance command. It does not require Python or a separate dependency installation. After a change is merged into `main`, GitHub Actions builds and validates the executable, then commits the resulting binary to the repository so a fresh clone or GitHub source download includes it.
 
 - `techdesk.exe`: opens the terminal menu and automatically configures or refreshes the maintenance schedule on Windows startup.
 - `INSTALL-TECH-DESK.bat`: optional one-click setup; registers the same scheduled task and then opens the terminal menu.
@@ -136,9 +136,7 @@ The schedule runs TEMP and Recycle Bin maintenance three times per day, at inter
 
 The menu and the BAT installer both register the same fixed task name. Registration uses Task Scheduler's force/update behavior, removes the legacy task names, and prevents duplicate scheduled tasks. Opening the menu repeatedly refreshes the existing task instead of creating another one. If Windows blocks task registration or the maintenance runtime is missing, the menu remains usable and displays a warning.
 
-Download validated Windows binaries from [GitHub Releases](https://github.com/nrdataanalysis-1908/TECH-DESK/releases/latest). The default terminal distribution and optional GUI are also built by the GitHub Actions workflow **Build Windows portable distribution**. Workflow artifacts are temporary CI downloads; GitHub Releases are the durable distribution channel.
-
-Important: cloning the source repository or downloading GitHub's source archive does not include generated EXE binaries and does not execute BAT files. To use the Python-free portable version, download the Windows assets from GitHub Releases. Running `techdesk.exe` or `INSTALL-TECH-DESK.bat` once is the only required user action for automatic maintenance setup.
+The GitHub Actions workflow **Build Windows portable distribution** builds and validates the terminal executable on Windows. After a successful build on `main`, it updates the tracked `techdesk.exe` at the repository root. Therefore, a fresh clone or GitHub source download includes the Python-free terminal executable and the BAT files. The optional graphical interface is built separately and published as a GitHub Release asset. Workflow artifacts are temporary CI downloads; GitHub Releases are the durable channel for the optional GUI.
 
 ### Automated maintenance outside the menu
 
