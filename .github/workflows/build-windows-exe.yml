@@ -18,15 +18,6 @@ on:
       - main
     tags:
       - "v*"
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "scripts/**"
-      - "pyproject.toml"
-      - "*.bat"
-      - "README.md"
-      - ".github/workflows/build-windows-exe.yml"
-
 permissions:
   contents: write
 
