@@ -1,14 +1,14 @@
 @echo off
 setlocal
-title TECH-DESK - Manual maintenance
+title TECH-DESK | Manual maintenance
 cd /d "%~dp0"
-if exist "%~dp0techdesk-maintenance.exe" (
-  "%~dp0techdesk-maintenance.exe" %*
-) else if exist ".venv\Scripts\python.exe" (
-  ".venv\Scripts\python.exe" -m techdesk.maintenance %*
-) else (
-  py -m techdesk.maintenance %*
+if not exist "%~dp0techdesk-maintenance.exe" (
+  echo [ERROR] techdesk-maintenance.exe was not found.
+  echo Download the official Windows portable package from GitHub Releases.
+  pause
+  exit /b 1
 )
+"%~dp0techdesk-maintenance.exe" %*
 set "RESULT=%ERRORLEVEL%"
 if not "%RESULT%"=="0" echo [WARNING] Maintenance returned an error. Check the maintenance log.
 if "%~1"=="" pause
