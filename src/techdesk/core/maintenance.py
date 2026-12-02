@@ -180,7 +180,7 @@ def install_schedule() -> OperationResult:
         "$action = New-ScheduledTaskAction -Execute $executable "
         "-Argument $arguments -WorkingDirectory $work; "
         "$principal = New-ScheduledTaskPrincipal "
-        "-UserId ($env:USERDOMAIN + '\\\\' + $env:USERNAME) "
+        "-UserId ($env:USERDOMAIN + '\\' + $env:USERNAME) "
         "-LogonType Interactive -RunLevel Limited; "
         "$start = (Get-Date).AddMinutes(2); "
         "$start = $start.AddSeconds(-$start.Second).AddMilliseconds(-$start.Millisecond); "
