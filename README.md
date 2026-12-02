@@ -123,7 +123,7 @@ python -m techdesk.cli --diagnostic performance
 
 ### Windows portable distribution and automatic maintenance
 
-The default Windows experience is the terminal menu. The portable package contains `techdesk.exe`, `techdesk-maintenance.exe`, and the BAT launch/setup scripts. It does not require Python or a separate dependency installation.
+The default Windows experience is the terminal menu. The portable package contains one `techdesk.exe` terminal executable and the BAT launch/setup scripts. The same executable provides the menu, manual maintenance controls, and the background maintenance command. It does not require Python or a separate dependency installation.
 
 - `techdesk.exe`: opens the terminal menu and automatically configures or refreshes the maintenance schedule on Windows startup.
 - `INSTALL-TECH-DESK.bat`: optional one-click setup; registers the same scheduled task and then opens the terminal menu.
@@ -132,7 +132,7 @@ The default Windows experience is the terminal menu. The portable package contai
 - `UNINSTALL-TECH-DESK.bat`: removes the scheduled task for the current Windows user.
 - `TECH-DESK.exe`: optional graphical dashboard, published separately so users who only need the terminal do not have to download the larger GUI executable.
 
-The schedule runs TEMP and Recycle Bin maintenance three times per day, at intervals of eight hours, for the current Windows user. It runs independently of the menu. The task uses a stable per-user copy of `techdesk-maintenance.exe` under `%LOCALAPPDATA%\\NRTech\\TechDesk\\bin`, so it continues to work if the downloaded folder is moved. No administrator elevation is requested for the per-user task.
+The schedule runs TEMP and Recycle Bin maintenance three times per day, at intervals of eight hours, for the current Windows user. It runs independently of the menu. The task uses a stable per-user copy of `techdesk.exe` under `%LOCALAPPDATA%\\NRTech\\TechDesk\\bin`, so it continues to work if the downloaded folder is moved. No administrator elevation is requested for the per-user task.
 
 The menu and the BAT installer both register the same fixed task name. Registration uses Task Scheduler's force/update behavior, removes the legacy task names, and prevents duplicate scheduled tasks. Opening the menu repeatedly refreshes the existing task instead of creating another one. If Windows blocks task registration or the maintenance runtime is missing, the menu remains usable and displays a warning.
 
@@ -142,14 +142,14 @@ Important: cloning the source repository or downloading GitHub's source archive 
 
 ### Automated maintenance outside the menu
 
-The maintenance executable and `TECH-DESK-Maintenance.bat` also work without opening the main menu. The module cleans eligible files in the user's TEMP directory, attempts to empty the Recycle Bin through the native Windows cmdlet, and records results under `%LOCALAPPDATA%\\NRTech\\TechDesk\\logs`.
+The `TECH-DESK-Maintenance.bat` shortcut opens the maintenance submenu without requiring users to navigate the main menu. The module cleans eligible files in the user's TEMP directory, attempts to empty the Recycle Bin through the native Windows cmdlet, and records results under `%LOCALAPPDATA%\\NRTech\\TechDesk\\logs`.
 
 ~~~powershell
-techdesk-maintenance.exe
-techdesk-maintenance.exe --run
-techdesk-maintenance.exe --install-schedule
-techdesk-maintenance.exe --status
-techdesk-maintenance.exe --remove-schedule
+techdesk.exe --maintenance-menu
+techdesk.exe --maintenance-run
+techdesk.exe --install-schedule
+techdesk.exe --maintenance-status
+techdesk.exe --remove-schedule
 ~~~
 
 For source development, the equivalent commands remain available through `python -m techdesk.maintenance`. The Recycle Bin is handled as an independent step: a native failure is recorded as a warning, and no files inside `$Recycle.Bin` are manually removed.
