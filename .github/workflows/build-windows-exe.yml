@@ -91,7 +91,7 @@ jobs:
             TECH-DESK-Maintenance.bat
             UNINSTALL-TECH-DESK.bat
 
-  commit-portable-terminal-to-main:
+  commit-portable-distributions-to-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
@@ -109,6 +109,12 @@ jobs:
           name: TECH-DESK-Terminal-Windows
           path: dist/TECH-DESK-Terminal
 
+      - name: Download validated GUI executable
+        uses: actions/download-artifact@v4
+        with:
+          name: TECH-DESK-GUI-Windows
+          path: dist/TECH-DESK-GUI
+
       - name: Ensure this build matches the current main branch
         id: freshness
         run: |
@@ -119,16 +125,17 @@ jobs:
             echo "main advanced while this build was running; skipping stale binary commit."
           fi
 
-      - name: Commit the portable terminal executable
+      - name: Commit both portable Windows executables
         if: steps.freshness.outputs.current == 'true'
         run: |
           cp dist/TECH-DESK-Terminal/techdesk.exe ./techdesk.exe
+          cp dist/TECH-DESK-GUI/TECH-DESK.exe ./TECH-DESK.exe
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add techdesk.exe
+          git add techdesk.exe TECH-DESK.exe
           if git diff --cached --quiet; then
-            echo "The committed terminal executable is already up to date."
+            echo "Both committed Windows executables are already up to date."
           else
-            git commit -m "build: refresh portable Windows terminal executable"
+            git commit -m "build: refresh portable Windows executables"
             git push origin main
           fi
