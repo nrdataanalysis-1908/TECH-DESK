@@ -15,8 +15,11 @@ TASK_NAME = "TECH DESK - Automatic cleanup every 8 hours"
 LEGACY_TASK_NAMES = (
     "TECH DESK - Daily cleanup 8 AM",
     "TECH DESK - Daily cleanup 6 PM",
+    "TECH DESK - Limpeza diaria 8h",
+    "TECH DESK - Limpeza diaria 18h",
 )
 TASK_NAMES = (TASK_NAME, *LEGACY_TASK_NAMES)
+TASK_PATH = "\\"
 
 
 
@@ -172,6 +175,7 @@ def install_schedule() -> OperationResult:
         arguments = "-m techdesk.maintenance --run"
         working_dir = str(Path(__file__).resolve().parents[2])
 
+    managed_names = ",".join(_powershell_quote(name) for name in TASK_NAMES)
     script = (
         "$ErrorActionPreference = 'Stop'; "
         f"$executable = {_powershell_quote(executable)}; "
@@ -190,19 +194,25 @@ def install_schedule() -> OperationResult:
         "$settings = New-ScheduledTaskSettingsSet "
         "-MultipleInstances IgnoreNew -StartWhenAvailable; "
         f"$name = {_powershell_quote(TASK_NAME)}; "
-        "$legacyNames = @("
-        + ",".join(_powershell_quote(name) for name in (
-            "TECH DESK - Daily cleanup 8 AM",
-            "TECH DESK - Daily cleanup 6 PM",
-        ))
-        + "); "
-        "foreach ($legacyName in $legacyNames) { "
-        "Unregister-ScheduledTask -TaskName $legacyName -Confirm:$false "
-        "-ErrorAction SilentlyContinue }; "
-        "Register-ScheduledTask -TaskName $name -Action $action "
-        "-Trigger $triggers -Principal $principal -Settings $settings -Force | Out-Null; "
-        "Write-Output ('Registered or updated: ' + $name + "
-        "' (three daily runs, 8 hours apart; current user)')"
+        f"$managedNames = @({managed_names}); "
+        "$taskPath = '\\'; "
+        "Register-ScheduledTask -TaskName $name -TaskPath $taskPath "
+        "-Action $action -Trigger $triggers -Principal $principal "
+        "-Settings $settings -Force | Out-Null; "
+        "$tasks = @(Get-ScheduledTask | Where-Object { "
+        "$managedNames -contains $_.TaskName -and "
+        "($_.TaskName -ne $name -or $_.TaskPath -ne $taskPath) }); "
+        "foreach ($task in $tasks) { "
+        "Unregister-ScheduledTask -TaskName $task.TaskName "
+        "-TaskPath $task.TaskPath -Confirm:$false -ErrorAction Stop; "
+        "Write-Output ('Removed duplicate or legacy task: ' + "
+        "$task.TaskPath + $task.TaskName) }; "
+        "$remaining = @(Get-ScheduledTask | Where-Object { "
+        "$managedNames -contains $_.TaskName }); "
+        "if ($remaining.Count -ne 1 -or $remaining[0].TaskName -ne $name "
+        "-or $remaining[0].TaskPath -ne $taskPath) { "
+        "throw 'TECH DESK must have exactly one scheduled maintenance task.' }; "
+        "Write-Output ('Verified exactly one scheduled task: ' + $name)"
     )
     result = _run_powershell(script)
     return OperationResult(
