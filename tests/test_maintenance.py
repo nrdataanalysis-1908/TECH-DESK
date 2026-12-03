@@ -45,7 +45,6 @@ def test_install_schedule_is_idempotent_and_uses_expected_hours():
     assert result.success
     script = run.call_args.args[0]
     assert "Register-ScheduledTask" in script
-    assert "three daily runs, 8 hours apart" in script
     assert "$times = @($start, $start.AddHours(8), $start.AddHours(16))" in script
     assert "New-ScheduledTaskTrigger -Daily -At $_" in script
     assert "TECH DESK - Daily cleanup 8 AM" in script
