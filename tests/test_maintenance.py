@@ -61,3 +61,33 @@ def test_task_names_include_legacy_schedules_for_migration():
         "TECH DESK - Daily cleanup 8 AM",
         "TECH DESK - Daily cleanup 6 PM",
     )
+
+
+
+def test_frozen_cli_copies_maintenance_runtime_to_stable_user_location(tmp_path, monkeypatch):
+    download_dir = tmp_path / "download"
+    download_dir.mkdir()
+    menu_exe = download_dir / "techdesk.exe"
+    menu_exe.write_bytes(b"portable-runtime")
+    app_data = tmp_path / "localappdata"
+
+    monkeypatch.setattr(maintenance.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(maintenance.sys, "executable", str(menu_exe))
+    monkeypatch.setenv("LOCALAPPDATA", str(app_data))
+
+    with patch(
+        "techdesk.core.maintenance._run_powershell",
+        return_value=maintenance.OperationResult(True, "registered"),
+    ) as run:
+        result = maintenance.install_schedule()
+
+    installed_runtime = (
+        app_data / "NRTech" / "TechDesk" / "bin" / "techdesk.exe"
+    )
+    assert result.success
+    assert installed_runtime.read_bytes() == b"portable-runtime"
+    script = run.call_args.args[0]
+    assert str(installed_runtime) in script
+    assert "'--maintenance-run'" in script
+    assert "-MultipleInstances IgnoreNew" in script
+    assert "-Force" in script

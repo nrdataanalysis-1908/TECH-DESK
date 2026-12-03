@@ -1,37 +1,29 @@
 @echo off
 setlocal
-title TECH-DESK | Setup and automatic maintenance
+title TECH-DESK | Automatic maintenance setup
 cd /d "%~dp0"
-echo ================================================
-echo   NR TECH - TECH-DESK INSTALLER
-echo ================================================
+echo ==================================================
+echo   NR TECH - TECH-DESK
+echo   First-run automatic maintenance setup
+echo ==================================================
 echo.
-if exist "%~dp0techdesk-maintenance.exe" (
-  echo Registering automatic TEMP and Recycle Bin cleanup every 8 hours...
-  "%~dp0techdesk-maintenance.exe" --install-schedule
-  if errorlevel 1 goto failed
-  echo [OK] Automatic maintenance configured.
-  if exist "%~dp0TECH-DESK.exe" start "TECH-DESK" "%~dp0TECH-DESK.exe"
-  exit /b 0
-)
-where py >nul 2>&1
-if errorlevel 1 (
-  echo [ERROR] Python 3.11+ is required for source installation.
-  echo Install Python from https://www.python.org/downloads/ and retry.
+if not exist "%~dp0techdesk.exe" (
+  echo [ERROR] techdesk.exe was not found.
+  echo Download the official Windows portable package from GitHub Releases.
   pause
   exit /b 1
 )
-py -m pip install --upgrade pip
-if errorlevel 1 goto failed
-py -m pip install -e ".[desktop]"
-if errorlevel 1 goto failed
-echo Registering automatic TEMP and Recycle Bin cleanup every 8 hours...
-py -m techdesk.maintenance --install-schedule
-if errorlevel 1 goto failed
-echo [OK] TECH-DESK installed and automatic maintenance configured.
-start "TECH-DESK" techdesk-gui
+echo Configuring automatic TEMP and Recycle Bin cleanup...
+echo Schedule: every 8 hours, for the current Windows user.
+"%~dp0techdesk.exe" --install-schedule
+if errorlevel 1 (
+  echo.
+  echo [ERROR] Automatic maintenance could not be configured.
+  pause
+  exit /b 1
+)
+echo.
+echo [OK] Maintenance is configured. Re-running this setup will update
+echo the existing task; it will not create duplicate scheduled tasks.
+start "TECH-DESK" "%~dp0techdesk.exe"
 exit /b 0
-:failed
-echo [ERROR] Setup did not finish. Review the messages above.
-pause
-exit /b 1

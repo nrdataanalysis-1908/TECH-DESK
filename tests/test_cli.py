@@ -66,3 +66,48 @@ def test_maintenance_menu_is_reachable_and_returns_to_main_menu(monkeypatch):
     monkeypatch.setattr(cli, "_maintenance_menu", lambda input_fn: None)
 
     assert cli._menu(lambda _prompt: next(inputs)) == 0
+
+
+
+def test_portable_windows_menu_configures_maintenance_on_startup(monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    calls = []
+    monkeypatch.setattr(cli.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(cli.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(
+        cli,
+        "install_schedule",
+        lambda: calls.append(True) or SimpleNamespace(success=True, output=""),
+    )
+
+    cli._configure_startup_maintenance()
+
+    assert calls == [True]
+    assert "every 8 hours" in capsys.readouterr().out
+
+
+def test_source_development_does_not_auto_install_maintenance(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(cli.sys, "frozen", False, raising=False)
+    monkeypatch.setattr(cli, "install_schedule", lambda: calls.append(True))
+
+    cli._configure_startup_maintenance()
+
+    assert calls == []
+
+
+
+def test_terminal_executable_exposes_maintenance_commands():
+    args = cli.build_parser().parse_args(["--maintenance-run"])
+    assert args.maintenance_run
+
+    args = cli.build_parser().parse_args(["--install-schedule"])
+    assert args.install_schedule
+
+    args = cli.build_parser().parse_args(["--maintenance-menu"])
+    assert args.maintenance_menu
+
+    args = cli.build_parser().parse_args(["--remove-schedule"])
+    assert args.remove_schedule

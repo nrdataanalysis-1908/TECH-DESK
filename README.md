@@ -121,26 +121,36 @@ python -m techdesk.cli --diagnostic gpresult
 python -m techdesk.cli --diagnostic performance
 ~~~
 
-### Desktop dashboard and automatic cleanup
+### Windows portable distribution and automatic maintenance
 
-The desktop dashboard is launched with `TECH-DESK.bat` or `techdesk-gui`. The GUI includes a Maintenance panel to run TEMP and Recycle Bin cleanup, enable the eight-hour schedule, inspect its status, or remove it.
+The default Windows experience is the terminal menu. The default Windows distribution contains one `techdesk.exe` terminal executable at the repository root and the BAT launch/setup scripts. The same executable provides the menu, manual maintenance controls, and the background maintenance command. It does not require Python or a separate dependency installation. After a change is merged into `main`, GitHub Actions builds and validates the executable, then commits the resulting binary to the repository so a fresh clone or GitHub source download includes it.
 
-For a source checkout, double-click `INSTALL-TECH-DESK.bat` once. It installs the desktop dependencies, registers a Windows Task Scheduler task for the current user, and opens the dashboard. The task repeats every eight hours and runs independently of the dashboard. Windows does not execute BAT files merely because a ZIP was downloaded or extracted; the user must explicitly run the installer BAT once.
+- `techdesk.exe`: opens the terminal menu and automatically configures or refreshes the maintenance schedule on Windows startup.
+- `INSTALL-TECH-DESK.bat`: optional one-click setup; registers the same scheduled task and then opens the terminal menu.
+- `TECH-DESK.bat`: launches the terminal menu.
+- `TECH-DESK-Maintenance.bat`: runs or manages maintenance manually.
+- `UNINSTALL-TECH-DESK.bat`: removes the scheduled task for the current Windows user.
+- `TECH-DESK.exe`: optional graphical dashboard, published separately so users who only need the terminal do not have to download the larger GUI executable.
 
-The portable Windows executables are built by the GitHub Actions workflow **Build Windows desktop executables**. Its `TECH-DESK-Windows` artifact contains `TECH-DESK.exe` (GUI), `techdesk.exe` (CLI), and the BAT launch/setup scripts. The build must complete successfully before those binaries are considered validated.
+The schedule runs TEMP and Recycle Bin maintenance three times per day, at intervals of eight hours, for the current Windows user. It runs independently of the menu. The task uses a stable per-user copy of `techdesk.exe` under `%LOCALAPPDATA%\\NRTech\\TechDesk\\bin`, so it continues to work if the downloaded folder is moved. No administrator elevation is requested for the per-user task.
+
+The menu and the BAT installer both register the same fixed task name. Registration uses Task Scheduler's force/update behavior, removes the legacy task names, and prevents duplicate scheduled tasks. Opening the menu repeatedly refreshes the existing task instead of creating another one. If Windows blocks task registration or the maintenance runtime is missing, the menu remains usable and displays a warning.
+
+The GitHub Actions workflow **Build Windows portable distribution** builds and validates the terminal executable on Windows. After a successful build on `main`, it updates the tracked `techdesk.exe` at the repository root. Therefore, a fresh clone or GitHub source download includes the Python-free terminal executable and the BAT files. The optional graphical interface is built separately and published as a GitHub Release asset. Workflow artifacts are temporary CI downloads; GitHub Releases are the durable channel for the optional GUI.
 
 ### Automated maintenance outside the menu
 
-TECH DESK also provides command-line maintenance and the `TECH-DESK-Maintenance.bat` shortcut, without opening the main menu. The module cleans the user's TEMP directory, attempts to empty the Recycle Bin through the native Windows cmdlet, and records results under `%LOCALAPPDATA%\\NRTech\\TechDesk\\logs`.
+The `TECH-DESK-Maintenance.bat` shortcut opens the maintenance submenu without requiring users to navigate the main menu. The module cleans eligible files in the user's TEMP directory, attempts to empty the Recycle Bin through the native Windows cmdlet, and records results under `%LOCALAPPDATA%\\NRTech\\TechDesk\\logs`.
 
 ~~~powershell
-python -m techdesk.maintenance
-python -m techdesk.maintenance --run
-python -m techdesk.maintenance --install-schedule
-python -m techdesk.maintenance --status
+techdesk.exe --maintenance-menu
+techdesk.exe --maintenance-run
+techdesk.exe --install-schedule
+techdesk.exe --maintenance-status
+techdesk.exe --remove-schedule
 ~~~
 
-The scheduler registers or updates daily tasks at 08:00 and 18:00 for the current user, without administrative elevation. The Recycle Bin is handled as an independent step: a native failure is recorded as a warning, and no files inside `$Recycle.Bin` are manually removed.
+For source development, the equivalent commands remain available through `python -m techdesk.maintenance`. The Recycle Bin is handled as an independent step: a native failure is recorded as a warning, and no files inside `$Recycle.Bin` are manually removed.
 
 Run the terminal as Administrator only when an operation requires elevation. TECH DESK never attempts to elevate privileges silently.
 

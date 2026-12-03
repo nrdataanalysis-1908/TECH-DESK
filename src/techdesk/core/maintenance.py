@@ -131,20 +131,53 @@ def run_maintenance() -> OperationResult:
 
 
 def install_schedule() -> OperationResult:
-    """Registers one daily task repeating every eight hours for the current user."""
-    executable = str(Path(sys.executable).resolve())
+    """Installs or refreshes one per-user task, using a stable maintenance runtime."""
     if getattr(sys, "frozen", False):
-        working_dir = str(Path(executable).parent)
-        arguments = "--run"
+        running_executable = Path(sys.executable).resolve()
+        if running_executable.name.lower() == "techdesk.exe":
+            source_executable = running_executable
+        else:
+            source_executable = running_executable.with_name("techdesk.exe")
+
+        if not source_executable.is_file():
+            return OperationResult(
+                False,
+                "The portable maintenance runtime is missing beside TECH-DESK.",
+                "Expected: " + str(source_executable),
+            )
+
+        app_data = Path(
+            os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local")
+        )
+        install_dir = app_data / "NRTech" / "TechDesk" / "bin"
+        target_executable = install_dir / "techdesk.exe"
+        try:
+            install_dir.mkdir(parents=True, exist_ok=True)
+            if source_executable != target_executable.resolve():
+                import shutil
+
+                shutil.copy2(source_executable, target_executable)
+        except OSError as exc:
+            return OperationResult(
+                False,
+                "Unable to prepare the maintenance runtime for Task Scheduler.",
+                str(exc),
+            )
+
+        executable = str(target_executable)
+        arguments = "--maintenance-run"
+        working_dir = str(install_dir)
     else:
-        working_dir = str(Path(__file__).resolve().parents[2])
+        executable = str(Path(sys.executable).resolve())
         arguments = "-m techdesk.maintenance --run"
+        working_dir = str(Path(__file__).resolve().parents[2])
+
     script = (
         "$ErrorActionPreference = 'Stop'; "
-        f"$python = {_powershell_quote(executable)}; "
+        f"$executable = {_powershell_quote(executable)}; "
         f"$arguments = {_powershell_quote(arguments)}; "
         f"$work = {_powershell_quote(working_dir)}; "
-        "$action = New-ScheduledTaskAction -Execute $python "
+        "$action = New-ScheduledTaskAction -Execute $executable "
         "-Argument $arguments -WorkingDirectory $work; "
         "$principal = New-ScheduledTaskPrincipal "
         "-UserId ($env:USERDOMAIN + '\\' + $env:USERNAME) "
@@ -154,6 +187,8 @@ def install_schedule() -> OperationResult:
         "$times = @($start, $start.AddHours(8), $start.AddHours(16)); "
         "$triggers = @($times | ForEach-Object { "
         "New-ScheduledTaskTrigger -Daily -At $_ }); "
+        "$settings = New-ScheduledTaskSettingsSet "
+        "-MultipleInstances IgnoreNew -StartWhenAvailable; "
         f"$name = {_powershell_quote(TASK_NAME)}; "
         "$legacyNames = @("
         + ",".join(_powershell_quote(name) for name in (
@@ -165,14 +200,15 @@ def install_schedule() -> OperationResult:
         "Unregister-ScheduledTask -TaskName $legacyName -Confirm:$false "
         "-ErrorAction SilentlyContinue }; "
         "Register-ScheduledTask -TaskName $name -Action $action "
-        "-Trigger $triggers -Principal $principal -Force | Out-Null; "
-        "Write-Output ('Registered: ' + $name + ' (three daily runs, 8 hours apart)')"
+        "-Trigger $triggers -Principal $principal -Settings $settings -Force | Out-Null; "
+        "Write-Output ('Registered or updated: ' + $name + "
+        "' (three daily runs, 8 hours apart; current user)')"
     )
     result = _run_powershell(script)
     return OperationResult(
         result.success,
-        "Automatic cleanup every 8 hours configured." if result.success
-        else "Unable to configure the scheduled task.",
+        "Automatic cleanup every 8 hours configured or updated."
+        if result.success else "Unable to configure the scheduled task.",
         result.output or result.message,
     )
 

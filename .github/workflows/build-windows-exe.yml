@@ -1,20 +1,29 @@
-name: Build Windows desktop executables
+name: Build Windows portable distribution
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches:
-      - feature/desktop-maintenance-autostart-packaging
+      - main
     paths:
       - "src/**"
       - "tests/**"
       - "scripts/**"
       - "pyproject.toml"
       - "*.bat"
+      - "README.md"
       - ".github/workflows/build-windows-exe.yml"
-
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: techdesk-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -22,34 +31,104 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - name: Install project and packaging tools
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[desktop,dev]" pyinstaller
+
       - name: Run tests and lint
         run: |
           python -m pytest
           python -m ruff check .
-      - name: Build GUI and CLI executables
+
+      - name: Build portable terminal executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console --name techdesk --paths src scripts/launch_cli.py
+
+      - name: Build optional graphical interface
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name TECH-DESK --paths src scripts/launch_gui.py
-          pyinstaller --noconfirm --clean --onefile --console --name techdesk --paths src scripts/launch_cli.py
-          pyinstaller --noconfirm --clean --onefile --console --name techdesk-maintenance --paths src scripts/launch_maintenance.py
-      - name: Assemble portable package
+
+      - name: Assemble default terminal distribution
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist/TECH-DESK | Out-Null
-          Copy-Item dist/TECH-DESK.exe dist/TECH-DESK/
-          Copy-Item dist/techdesk.exe dist/TECH-DESK/
-          Copy-Item dist/techdesk-maintenance.exe dist/TECH-DESK/
-          Copy-Item TECH-DESK.bat, TECH-DESK-Maintenance.bat, INSTALL-TECH-DESK.bat, README.md dist/TECH-DESK/
-      - name: Upload portable package
+          New-Item -ItemType Directory -Force -Path dist/TECH-DESK-Terminal | Out-Null
+          Copy-Item dist/techdesk.exe dist/TECH-DESK-Terminal/
+          Copy-Item TECH-DESK.bat, INSTALL-TECH-DESK.bat, TECH-DESK-Maintenance.bat, UNINSTALL-TECH-DESK.bat, README.md dist/TECH-DESK-Terminal/
+
+      - name: Upload default terminal distribution
         uses: actions/upload-artifact@v4
         with:
-          name: TECH-DESK-Windows
-          path: dist/TECH-DESK/
+          name: TECH-DESK-Terminal-Windows
+          path: dist/TECH-DESK-Terminal/
           if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload optional GUI executable separately
+        uses: actions/upload-artifact@v4
+        with:
+          name: TECH-DESK-GUI-Windows
+          path: dist/TECH-DESK.exe
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish Windows release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/techdesk.exe
+            dist/TECH-DESK.exe
+            TECH-DESK.bat
+            INSTALL-TECH-DESK.bat
+            TECH-DESK-Maintenance.bat
+            UNINSTALL-TECH-DESK.bat
+
+  commit-portable-terminal-to-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download validated terminal package
+        uses: actions/download-artifact@v4
+        with:
+          name: TECH-DESK-Terminal-Windows
+          path: dist/TECH-DESK-Terminal
+
+      - name: Ensure this build matches the current main branch
+        id: freshness
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "main advanced while this build was running; skipping stale binary commit."
+          fi
+
+      - name: Commit the portable terminal executable
+        if: steps.freshness.outputs.current == 'true'
+        run: |
+          cp dist/TECH-DESK-Terminal/techdesk.exe ./techdesk.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add techdesk.exe
+          if git diff --cached --quiet; then
+            echo "The committed terminal executable is already up to date."
+          else
+            git commit -m "build: refresh portable Windows terminal executable"
+            git push origin main
+          fi
