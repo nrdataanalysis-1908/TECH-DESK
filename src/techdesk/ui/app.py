@@ -118,7 +118,7 @@ class TrendChart(QWidget):
         self.values.append(max(0.0, min(100.0, float(value))))
         self.update()
 
-    def paintEvent(self, event) -> None
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt API
         del event
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
