@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import socket
 import sys
 from collections import deque
 from datetime import datetime
@@ -281,6 +280,7 @@ class TechDeskWindow(QMainWindow):
             "System dashboard",
             "Real-time visibility into endpoint performance and resource utilization.",
         )
+        self.dashboard_status = self.status_label
         toolbar = QHBoxLayout()
         self.host_label = QLabel("Detecting endpoint...")
         self.host_label.setObjectName("muted")
@@ -362,6 +362,7 @@ class TechDeskWindow(QMainWindow):
             "Running processes",
             "Processes are listed by memory consumption. Monitoring does not terminate processes.",
         )
+        self.process_status = self.status_label
         panel = QFrame()
         panel.setObjectName("panel")
         panel_layout = QVBoxLayout(panel)
@@ -491,7 +492,8 @@ class TechDeskWindow(QMainWindow):
         try:
             snapshot = collect_snapshot(top_process_limit=10)
         except (OSError, RuntimeError, ValueError, psutil.Error) as exc:
-            self.status_label.setText("●  COLLECTION ERROR")
+            self.dashboard_status.setText("●  COLLECTION ERROR")
+            self.process_status.setText("●  COLLECTION ERROR")
             self.sidebar_status.setText("●  Telemetry unavailable")
             self.updated_value.setText(f"Error: {exc}")
             return
@@ -549,7 +551,8 @@ class TechDeskWindow(QMainWindow):
         self.updated_value.setText(
             f"Last updated: {datetime.now().astimezone().strftime('%H:%M:%S')}"
         )
-        self.status_label.setText("●  MONITORING ACTIVE")
+        self.dashboard_status.setText("●  MONITORING ACTIVE")
+        self.process_status.setText("●  MONITORING ACTIVE")
         self.sidebar_status.setText("●  Online")
         self.sidebar_status.setObjectName("status")
 
