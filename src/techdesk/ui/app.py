@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 from collections import deque
 from datetime import datetime
@@ -117,7 +118,7 @@ class TrendChart(QWidget):
         self.values.append(max(0.0, min(100.0, float(value))))
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802 - Qt API
+    def paintEvent(self, event) -> None
         del event
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -137,7 +138,7 @@ class TrendChart(QWidget):
             y = area.bottom() - (value / 100.0) * area.height()
             points.append(QPointF(x, y))
         painter.setPen(QPen(self.color, 2))
-        for first, second in zip(points, points[1:]):
+        for first, second in itertools.pairwise(points):
             painter.drawLine(first, second)
         painter.setBrush(self.color)
         painter.setPen(Qt.PenStyle.NoPen)
