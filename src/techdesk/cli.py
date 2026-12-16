@@ -2,6 +2,8 @@ import argparse
 import collections.abc
 import logging
 import platform
+import shutil
+import subprocess
 import sys
 
 from techdesk import __version__
@@ -81,6 +83,9 @@ MENU_GROUPS = {
     "04  |  AUTOMATED MAINTENANCE": [
         ("36", "Automated maintenance (TEMP + Recycle Bin + schedule)", "maintenance"),
     ],
+    "05  |  LOCAL MONITORING": [
+        ("37", "Open Personal Monitoring Dashboard", "dashboard"),
+    ],
 }
 
 
@@ -128,6 +133,41 @@ def build_parser() -> argparse.ArgumentParser:
         help="runs a specific read-only Windows query",
     )
     return parser
+
+
+def _launch_dashboard() -> tuple[bool, str]:
+    """Launch the native monitoring dashboard in a separate process."""
+    if getattr(sys, "frozen", False):
+        candidates = (
+            "TECH-DESK-Dashboard.exe",
+            "techdesk-gui.exe",
+            "techdesk-gui",
+        )
+        executable = next(
+            (
+                path
+                for name in candidates
+                if (path := shutil.which(name))
+                or (path := str(__import__("pathlib").Path(sys.executable).parent / name)
+                    if (__import__("pathlib").Path(sys.executable).parent / name).is_file()
+                    else None)
+            ),
+            None,
+        )
+        if not executable:
+            return False, (
+                "Dashboard executable not found. Place TECH-DESK-Dashboard.exe "
+                "or techdesk-gui.exe beside TECH-DESK.exe."
+            )
+        command = [executable]
+    else:
+        command = [sys.executable, "-m", "techdesk.ui.app"]
+
+    try:
+        subprocess.Popen(command, close_fds=True)
+    except OSError as exc:
+        return False, f"Could not open the monitoring dashboard: {exc}"
+    return True, "Personal Monitoring Dashboard launched."
 
 
 def _show_section(title: str, values: dict[str, object]) -> None:
@@ -431,6 +471,13 @@ def _menu(input_fn: collections.abc.Callable[[str], str] = input) -> int:
             _memory_optimizer_menu(input_fn)
         elif topic == "maintenance":
             _maintenance_menu(input_fn)
+        elif topic == "dashboard":
+            success, message = _launch_dashboard()
+            print(_paint(message, CYAN if success else YELLOW))
+            try:
+                input_fn("\nPress ENTER to return to the menu...")
+            except (EOFError, KeyboardInterrupt):
+                pass
         elif topic == "close_process":
             raw_pid = input_fn("\nEnter the PID shown in the inventory: ").strip()
             if not raw_pid.isdecimal() or int(raw_pid) <= 0:
