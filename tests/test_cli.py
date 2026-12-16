@@ -72,7 +72,11 @@ def test_maintenance_menu_is_reachable_and_returns_to_main_menu(monkeypatch):
 def test_dashboard_menu_launches_in_a_separate_process(monkeypatch):
     calls = []
     monkeypatch.setattr(cli.sys, "frozen", False, raising=False)
-    monkeypatch.setattr(cli.subprocess, "Popen", lambda command, **kwargs: calls.append((command, kwargs)))
+    monkeypatch.setattr(
+        cli.subprocess,
+        "Popen",
+        lambda command, **kwargs: calls.append((command, kwargs)),
+    )
     inputs = iter(["37", "", "0"])
     monkeypatch.setattr(cli, "_show_menu", lambda: None)
 
