@@ -13,7 +13,7 @@ def test_menu_has_14_core_support_tools():
 
 def test_menu_numbers_are_unique_and_sequential():
     numbers = [int(number) for group in cli.MENU_GROUPS.values() for number, _, _ in group]
-    assert sorted(numbers) == list(range(1, 37))
+    assert sorted(numbers) == list(range(1, 38))
     assert cli.MENU_GROUPS["04  |  AUTOMATED MAINTENANCE"][0][2] == "maintenance"
     assert len(numbers) == len(set(numbers))
 
@@ -111,3 +111,36 @@ def test_terminal_executable_exposes_maintenance_commands():
 
     args = cli.build_parser().parse_args(["--remove-schedule"])
     assert args.remove_schedule
+
+
+
+def test_dashboard_option_is_reachable_and_returns_to_main_menu(monkeypatch):
+    inputs = iter(["37", "", "0"])
+    launched = []
+    monkeypatch.setattr(cli, "_show_menu", lambda: None)
+    monkeypatch.setattr(
+        cli,
+        "_launch_dashboard",
+        lambda: launched.append(True) or (True, "Personal Monitoring Dashboard launched."),
+    )
+
+    assert cli._menu(lambda _prompt: next(inputs)) == 0
+    assert launched == [True]
+
+
+def test_dashboard_launcher_uses_current_python_in_development(monkeypatch):
+    commands = []
+    monkeypatch.setattr(cli.sys, "frozen", False, raising=False)
+    monkeypatch.setattr(
+        cli.subprocess,
+        "Popen",
+        lambda command, **kwargs: commands.append((command, kwargs)),
+    )
+
+    success, message = cli._launch_dashboard()
+
+    assert success is True
+    assert "launched" in message.lower()
+    assert commands == [
+        ([cli.sys.executable, "-m", "techdesk.ui.app"], {"close_fds": True})
+    ]
