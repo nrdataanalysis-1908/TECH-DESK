@@ -169,6 +169,7 @@ def _launch_dashboard() -> tuple[bool, str]:
         return False, f"Could not open the monitoring dashboard: {exc}"
     return True, "Personal Monitoring Dashboard launched."
 
+
 def _show_section(title: str, values: dict[str, object]) -> None:
     print("\n" + _paint(title, BLUE))
     print("-" * 48)
