@@ -1,0 +1,77 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/desktop-dashboard-mvp
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "packaging/windows/**"
+      - ".github/workflows/windows-installer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project and build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[desktop,dev]" pyinstaller
+
+      - name: Run automated tests
+        run: python -m pytest -q
+
+      - name: Build standalone terminal
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onefile --console
+          --name TECH-DESK --distpath dist --workpath build/terminal
+          --specpath build/terminal --paths src --collect-all psutil
+          src/techdesk/cli.py
+
+      - name: Build standalone dashboard
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name TECH-DESK-Dashboard --distpath dist --workpath build/dashboard
+          --specpath build/dashboard --paths src --collect-all PySide6
+          --collect-all psutil src/techdesk/ui/app.py
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler not found at $iscc"
+          }
+          & $iscc "packaging/windows/TECH-DESK.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Upload installer and portable executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: TECH-DESK-Windows-${{ github.sha }}
+          path: |
+            dist/installer/TECH-DESK-Setup-0.1.1.exe
+            dist/TECH-DESK.exe
+            dist/TECH-DESK-Dashboard.exe
+          if-no-files-found: error
+          retention-days: 30
