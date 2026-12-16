@@ -5,6 +5,7 @@ import platform
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from techdesk import __version__
 from techdesk.core.config import load_settings
@@ -143,14 +144,13 @@ def _launch_dashboard() -> tuple[bool, str]:
             "techdesk-gui.exe",
             "techdesk-gui",
         )
+        executable_dir = Path(sys.executable).resolve().parent
         executable = next(
             (
-                path
+                candidate
                 for name in candidates
-                if (path := shutil.which(name))
-                or (path := str(__import__("pathlib").Path(sys.executable).parent / name)
-                    if (__import__("pathlib").Path(sys.executable).parent / name).is_file()
-                    else None)
+                for candidate in (shutil.which(name), str(executable_dir / name))
+                if candidate and Path(candidate).is_file()
             ),
             None,
         )
@@ -168,7 +168,6 @@ def _launch_dashboard() -> tuple[bool, str]:
     except OSError as exc:
         return False, f"Could not open the monitoring dashboard: {exc}"
     return True, "Personal Monitoring Dashboard launched."
-
 
 def _show_section(title: str, values: dict[str, object]) -> None:
     print("\n" + _paint(title, BLUE))
